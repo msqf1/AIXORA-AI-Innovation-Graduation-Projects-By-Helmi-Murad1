@@ -4,93 +4,67 @@ from PIL import Image
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-st.set_page_config(page_title="MediScan AI", page_icon="💊", layout="wide")
+st.set_page_config(page_title="MediScan AI", page_icon="💊")
 
+st.title("💊 MediScan AI")
+st.subheader("Intelligence in Every Scan")
+st.write("An educational prototype for medicine information search.")
+
+# List and Dictionary: medicine database
 medicines = [
-    {"name": "Paracetamol", "type": "Pain and Fever", "info": "Used for pain and fever relief."},
+    {"name": "Paracetamol", "type": "Pain relief", "info": "Used for pain and fever."},
     {"name": "Ibuprofen", "type": "Anti-inflammatory", "info": "Used for pain and inflammation."},
-    {"name": "Amoxicillin", "type": "Antibiotic", "info": "Antibiotic. Use only when prescribed."},
+    {"name": "Amoxicillin", "type": "Antibiotic", "info": "An antibiotic medicine."},
     {"name": "Cetirizine", "type": "Antihistamine", "info": "Used for allergy symptoms."},
-    {"name": "Omeprazole", "type": "Acid reduction", "info": "Used for acid-related conditions."},
-    {"name": "Aspirin", "type": "Pain relief", "info": "Has important bleeding precautions."}
+    {"name": "Omeprazole", "type": "Stomach medicine", "info": "Reduces stomach acid."},
+    {"name": "Aspirin", "type": "Pain relief", "info": "Used for pain and other medical purposes."}
 ]
 
-st.markdown("""
-# 💊 MediScan AI
-### Intelligence in Every Scan
-An AI-powered educational medicine information prototype.
-""")
+# Set: extract unique medicine categories
+categories = {medicine["type"] for medicine in medicines}
+st.write("Medicine categories:", ", ".join(sorted(categories)))
 
-st.info("Academic prototype only. Not a medical diagnosis or a medicine identification service.")
+st.write("### Search for medicine information")
+query = st.text_input("Enter a medicine name or related words:")
 
-st.subheader("📷 Upload Medicine Image")
+if query:
+    documents = [
+        medicine["name"] + " " + medicine["type"] + " " + medicine["info"]
+        for medicine in medicines
+    ]
 
-uploaded = st.file_uploader(
-    "Upload a medicine package image",
-    type=["jpg", "jpeg", "png"]
-)
+    vectorizer = TfidfVectorizer()
+    vectors = vectorizer.fit_transform(documents + [query])
+    scores = cosine_similarity(vectors[-1], vectors[:-1]).flatten()
 
-if uploaded:
-    image = Image.open(uploaded)
-    st.image(image, caption="Uploaded Medicine Image", width=350)
-    st.success("Image uploaded successfully.")
+    best_index = scores.argmax()
+    best_score = scores[best_index]
 
-st.divider()
-
-st.subheader("🔍 Smart Medicine Search")
-
-query = st.text_input("Enter medicine name or active ingredient")
-
-if st.button("Analyze Medicine", type="primary"):
-    if query.strip():
-        documents = [
-            m["name"] + " " + m["type"] + " " + m["info"]
-            for m in medicines
-        ]
-
-        vectorizer = TfidfVectorizer()
-        vectors = vectorizer.fit_transform(documents + [query])
-
-        scores = cosine_similarity(
-            vectors[-1], vectors[:-1]
-        ).flatten()
-
-        best = scores.argsort()[::-1][:3]
-
-        st.subheader("Search Results")
-
-        for index in best:
-            medicine = medicines[index]
-            score = scores[index]
-
-            with st.container(border=True):
-                st.markdown("### " + medicine["name"])
-                st.write("Category:", medicine["type"])
-                st.write("Information:", medicine["info"])
-                st.progress(float(score))
-                st.caption(f"Text similarity: {score:.1%}")
-
+    if best_score > 0:
+        result = medicines[best_index]
+        st.success("Closest matching record")
+        st.write("**Name:**", result["name"])
+        st.write("**Category:**", result["type"])
+        st.write("**Information:**", result["info"])
+        st.write("Similarity score:", round(float(best_score), 3))
     else:
-        st.warning("Please enter a medicine name.")
+        st.warning("No matching information found.")
 
-st.divider()
+st.write("### Upload a medicine image")
+uploaded_file = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg"])
 
-st.subheader("About the Project")
+if uploaded_file:
+    image = Image.open(uploaded_file)
+    st.image(image, caption="Uploaded image", use_container_width=True)
 
-st.write("""
-MediScan AI is an educational project demonstrating
-Python, artificial intelligence concepts, text processing,
-and medicine information retrieval.
-""")
+    # Tuple: store fixed image dimensions
+    image_size = (image.width, image.height)
+    st.write("Image dimensions (width, height):", image_size)
 
-st.warning("""
-Never use this prototype to identify an unknown medicine,
-choose a treatment, or determine a dose.
-Always consult a pharmacist or qualified healthcare professional.
-""")
-
-st.caption(
-    "Developed by Mohammed Saddam Al-Qafili and Abdullah Al-Asad"
+st.info(
+    "Educational prototype only. It does not identify medicines from images, "
+    "diagnose conditions, or recommend treatments. Never use it to decide what medicine to take."
 )
 
-st.caption("Under the supervision of Eng. Helmi Murad")
+st.caption("Developed by Mohammed Saddam Abdulhameed Al-Qafili and Abdullah Al-Asad")
+st.caption("Academic Supervisor: Eng. Helmi Murad")
